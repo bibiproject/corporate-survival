@@ -100,9 +100,6 @@
   .continue-btn{ width:100%; background:var(--accent); color:#fff; border:none; padding:12px; border-radius:10px; font-size:0.9rem; font-weight:700; cursor:pointer; font-family:inherit; }
   .continue-btn:hover{ background:#255dd0; }
 
-  .stats-panel{ display:none; padding:8px 20px; border-top:1px solid var(--border); background:#FAFBFC; flex-wrap:wrap; gap:6px; }
-  .stats-panel.show{ display:flex; }
-  .stats-chip{ font-size:0.66rem; color:var(--ink-soft); background:#EEF0F4; padding:3px 9px; border-radius:10px; }
 
   .overlay{ display:none; position:fixed; inset:0; background:rgba(10,12,20,0.55); align-items:center; justify-content:center; z-index:50; }
   .overlay.show{ display:flex; }
@@ -116,18 +113,25 @@
   .notif-title{ font-size:0.95rem; font-weight:700; margin-bottom:4px; }
   .notif-text{ font-size:0.84rem; line-height:1.75; color:#333; white-space:pre-line; }
   .notif-quote{ font-size:0.86rem; font-weight:700; color:var(--ink); margin-top:10px; padding-top:10px; border-top:1px dashed var(--border); }
-  .notif-stamp{ display:inline-block; margin:12px 16px 0; font-size:0.7rem; font-weight:800; letter-spacing:1px; padding:3px 10px; border-radius:20px; }
-  .notif-stamp.neutral{ background:#EEF0F4; color:#666; }
-  .notif-stamp.restructure{ background:#FDF0E4; color:var(--warn); }
-  .notif-stamp.promoted{ background:#E3F7ED; color:var(--success); }
-  .notif-stamp.resign{ background:#FCE9E9; color:var(--danger); }
-  .notif-stamp.hidden{ background:#F1EAFB; color:#7B4FDB; }
   .notif-foot{ padding:16px; }
   .replay-btn{ width:100%; background:var(--ink); color:#fff; border:none; padding:11px; border-radius:9px; font-size:0.85rem; font-weight:700; cursor:pointer; font-family:inherit; }
   .replay-btn:hover{ background:#000; }
 
   ::-webkit-scrollbar{ width:7px; }
   ::-webkit-scrollbar-thumb{ background:#D6D9E0; border-radius:4px; }
+.language-select{
+  font:inherit; font-size:0.75rem; color:var(--ink); background:#fff;
+  border:1px solid var(--border); border-radius:7px; padding:4px;
+}
+.topbar-tools{display:flex;align-items:center;gap:8px;}
+@media(max-width:650px){
+  .sidebar{width:102px;}
+  .ws-name,.sb-item,.sb-section{padding-inline:6px;}
+  .topbar{padding-inline:8px;gap:6px;flex-wrap:wrap;}
+  .progress-track{width:68px;}
+  .log,.choices,.continue-wrap{padding-inline:8px;}
+  .screenshot-card{width:min(220px, 42vw);}
+}
 </style>
 </head>
 <body>
@@ -139,7 +143,7 @@
     <div class="sb-item" id="sb-crossdept" data-contact="crossdept"><span class="hash">#</span>cross-dept-monthly</div>
     <div class="sb-item" id="sb-leadership" data-contact="leadership"><span class="hash">#</span>mkt-leadership</div>
     <div class="sb-section">群組</div>
-    <div class="sb-item" id="sb-trio" data-contact="trio"><span class="sb-avatar" style="background:#C99A2E;">👥</span>午餐三人組</div>
+    <div class="sb-item" id="sb-trio" data-contact="trio"><span class="sb-avatar" style="background:#C99A2E;">👥</span><span id="trioLabel">午餐三人組</span></div>
     <div class="sb-section">私訊</div>
     <div class="sb-item" id="sb-alex" data-contact="alex"><span class="sb-avatar" style="background:#3B4A7A;">AC</span>Alex Chen（HO MKT）</div>
     <div class="sb-item" id="sb-ken" data-contact="ken"><span class="sb-avatar" style="background:#D97B29;">KW</span>Ken Wu（Senior MKT Lead）</div>
@@ -159,14 +163,19 @@
           <div class="sub" id="topSub">頻道</div>
         </div>
       </div>
-      <div class="daybox">
-        <div class="label" id="dayLabel">DAY 1 / 90</div>
-        <div class="progress-track"><div class="progress-fill" id="progressFill" style="width:1%;"></div></div>
+      <div class="topbar-tools">
+        <select class="language-select" aria-label="語言 / Language">
+          <option value="zh-Hant">繁中</option>
+          <option value="en" lang="en">English</option>
+        </select>
+        <div class="daybox">
+          <div class="label" id="dayLabel">DAY 1 / 90</div>
+          <div class="progress-track"><div class="progress-fill" id="progressFill" style="width:1%;"></div></div>
+        </div>
       </div>
     </div>
 
     <div class="log" id="log"></div>
-    <div class="stats-panel" id="statsPanel"></div>
 
     <div class="choices" id="choices"></div>
     <div class="continue-wrap" id="continueWrap" style="display:none;">
@@ -177,7 +186,7 @@
 
 <div class="lightbox" id="lightbox">
   <div class="lightbox-inner">
-    <div class="ss-fake" style="height:160px; background:linear-gradient(135deg,#EEF1F6,#DDE3EC); display:flex; align-items:center; justify-content:center; color:#9AA3B2; border-radius:8px;">🖼️ 截圖預覽</div>
+    <div class="ss-fake" style="height:160px; background:linear-gradient(135deg,#EEF1F6,#DDE3EC); display:flex; align-items:center; justify-content:center; color:#9AA3B2; border-radius:8px;"><span id="previewLabel">🖼️ 截圖預覽</span></div>
     <div class="ss-caption" id="lightboxCaption"></div>
   </div>
 </div>
@@ -187,14 +196,16 @@
     <div class="notif-head">
       <div class="notif-app-icon">N</div>
       <div class="notif-app-name" id="notifSender">NexaCorp Workspace</div>
-      <div class="notif-time">Day 90</div>
+      <div class="notif-time"><select class="language-select" aria-label="語言 / Language">
+          <option value="zh-Hant">繁中</option>
+          <option value="en" lang="en">English</option>
+        </select></div>
     </div>
     <div class="notif-body">
       <div class="notif-title" id="notifTitle">90 天後</div>
       <div class="notif-text" id="notifText"></div>
       <div class="notif-quote" id="notifQuote"></div>
     </div>
-    <div class="notif-stamp" id="notifStamp">結果</div>
     <div class="notif-foot">
       <button class="replay-btn" id="replayBtn">重新挑戰 90 天</button>
     </div>
@@ -210,7 +221,6 @@ let routeScore = { A:0, B:0, C:0, D:0 };
 let idx = 0;
 let events = [];
 let routeDecided = null;
-let playCount = 1;
 
 const ME_TITLE = 'MKT Team Lead';
 
@@ -232,6 +242,335 @@ const CONTACTS = {
 const threads = {};
 Object.keys(CONTACTS).forEach(k => threads[k] = []);
 let currentThread = null;
+
+const english = new Map(Object.entries({
+  "HO MKT · 你的主管": "HO MKT · Your manager",
+  "Alex 身邊的老臣": "Alex's longtime right hand",
+  "Finance · 外部人脈": "Finance · Outside contact",
+  "跨部門主管": "Cross-department lead",
+  "頻道": "Channel",
+  "頻道 · 全組": "Channel · Whole team",
+  "午餐三人組": "Lunch Trio",
+  "群組": "Group",
+  "你、Leo、Tom": "You, Leo, and Tom",
+  "跨部門月會": "Monthly cross-department meeting",
+  "管理層頻道": "Leadership channel",
+  "Hi all，就如上週五我們 align 過的方向，Q3 的 campaign 主軸會從 brand awareness 轉去 conversion-focused。各位請依據這個方向更新手上的 timeline，週三前交給 Ken 彙整。謝謝 🙏": "Hi all, as we agreed last Friday, we're shifting the focus of our Q3 campaigns from brand awareness to conversion. Please update your timelines accordingly and send them to Ken by Wednesday so he can pull them together. Thanks 🙏",
+  "Noted，我會整理一個 template 給大家": "Noted. I'll put together a template for everyone.",
+  "收到！我手上那個 KOL 合作要重新 scope 嗎？": "Got it! Should I rescope the influencer partnership I'm working on?",
+  "對，我們聊過的那個方向，你按那個走就好": "Yes, go with the direction we discussed.",
+  "喂 上週五有什麼 alignment meeting 嗎？我完全沒印象": "Hey, was there an alignment meeting last Friday? I don't remember one at all.",
+  "我也沒有??": "Neither do I??",
+  "我以為是我漏看了 invite": "I thought I'd missed the invite.",
+  "我剛 check calendar 沒有任何東西": "I just checked my calendar. Nothing there.",
+  "算了問 Ken 吧": "Whatever, let's ask Ken.",
+  "直接在 #mkt-team 問 Alex": "Ask Alex directly in #mkt-team",
+  "Hi Alex，想 double check 一下，上週五的 alignment 有 meeting notes 嗎？想確保自己沒有 miss 什麼 context 🙏": "Hi Alex, quick check. Are there notes from last Friday's discussion? Just want to make sure I haven't missed any context 🙏",
+  "不是正式 meeting 啦，就上週五下午 Alex 路過跟我、Sophie 聊了一下大方向。我等下把 key points 丟上來": "It wasn't a formal meeting. Alex stopped by Friday afternoon and talked through the broad direction with Sophie and me. I'll post the key points in a bit.",
+  "Alex 沒有回覆。Ken 的「等下」最終變成了下午四點才發的三行 bullet point。Sophie 在 Ken 回覆後打了一個 👍，沒有補充任何東西。": "Alex doesn't reply. Ken's “in a bit” turns into three bullet points at 4 p.m. Sophie reacts with a 👍 and adds nothing.",
+  "私訊 Ken 打聽": "DM Ken to find out",
+  "Ken，上週五那個 alignment 是 formal meeting 還是 casual chat？我好像沒有收到 invite": "Ken, was last Friday a formal meeting or a casual chat? I don't think I got an invite.",
+  "不是 meeting 啦": "It wasn't a meeting.",
+  "就上週五下午 Alex 過來跟我聊了一下 Q3 想法": "Alex just stopped by Friday afternoon to talk through some Q3 ideas.",
+  "她叫我之後跟 team sync，但我週末忘了 sorry": "She asked me to sync with the team afterward, but I forgot over the weekend. Sorry.",
+  "方向大概就是 email 寫的那樣，conversion first，品牌的東西先 hold": "It's basically what the email says. Conversion first. Put the brand stuff on hold for now.",
+  "你先按你的理解做，我到時再 review": "Go with your understanding for now. I'll review it later.",
+  "不問，直接照字面做": "Follow the written instructions",
+  "（沒有多問，直接按字面理解開始做 timeline）": "(You start the timeline based on what's in the email.)",
+  "（Day 3）你把 timeline 整理好，附件傳給了 Ken。": "(Day 3) You finish the timeline and send it to Ken as an attachment.",
+  "收到，我看看": "Got it. I'll take a look.",
+  "（Day 5，週五）": "(Day 5, Friday)",
+  "Hey 我看了一下，方向大致 OK，但 Alex 的意思比較偏 CRM 和 lifecycle 那邊，不是 paid media": "Hey, I took a look. The direction is mostly fine, but Alex was thinking more CRM and lifecycle than paid media.",
+  "你可以調一下嗎？下週一給我": "Can you revise it and send it over next Monday?",
+  "浪費了三天做了一個方向錯誤的東西。「CRM 和 lifecycle」這個關鍵字，上週五 Alex 跟 Ken 聊天時就已經存在了。": "Three days spent heading in the wrong direction. “CRM and lifecycle” had already come up when Alex spoke to Ken last Friday.",
+  "私訊 Alex 約 sync": "DM Alex to set up a sync",
+  "Hi Alex 早！想約個 15 分鐘 quick sync，確認一下 Q3 方向的細節，方便嗎？": "Morning, Alex! Could we do a quick 15-minute sync to clarify the Q3 direction?",
+  "[已讀]": "[Read]",
+  "好啊，你看一下我 calendar 找個空檔": "Sure, find a free slot on my calendar.",
+  "她的 calendar 未來兩週幾乎全滿。唯一的空檔是下週四下午五點半。": "Her calendar is almost full for the next two weeks. The only opening is next Thursday at 5:30 p.m.",
+  "（Day 11，sync 之後）": "(Day 11, after the sync)",
+  "你就先按你的理解做吧，方向不會差太多的。有什麼問題隨時問 Ken，他比較清楚 day-to-day 的細節。": "Go with your understanding for now. You won't be far off. Ask Ken if you have questions. He's closer to the day-to-day details.",
+  "還有其他嗎？": "Anything else?",
+  "17 分鐘。什麼具體資訊都沒拿到。她把你導回了 Ken。": "Seventeen minutes, and nothing concrete. She sent you back to Ken.",
+  "你上次 timeline 改好了沒？": "Did you finish revising that timeline?",
+  "改好了，按 CRM 方向重做了。": "Yes, I redid it around CRM.",
+  "嗯，Alex 最近比較⋯⋯你知道的。David 那邊一直在挑她東西，所以她有時候溝通比較 fragmentary，別 take it personally。": "Yeah, Alex has been a bit… you know. David keeps picking apart her work, so she sometimes communicates in bits and pieces. Don't take it personally.",
+  "試探她對你的看法": "Ask what Alex thinks of you",
+  "你覺得她對我的 performance 有什麼看法嗎？她好像沒怎麼直接 feedback 過我。": "Do you have a sense of how she sees my performance? She hasn't given me much feedback directly.",
+  "她沒有特別說什麼欸⋯⋯沒有說不好。": "She hasn't said much… nothing bad.",
+  "你就⋯⋯keep doing what you're doing。她如果有問題會說的。": "Just… keep doing what you're doing. She'll say something if there's a problem.",
+  "拉近關係，約吃飯": "Build rapport over lunch",
+  "辛苦你了，夾在中間。改天一起吃個飯？": "It can't be easy being in the middle. Want to grab lunch sometime?",
+  "好啊，改天。": "Sure, sometime.",
+  "那個「改天」不會發生。": "“Sometime” never comes.",
+  "直接要求以後先說一聲": "Ask for a heads-up next time",
+  "那你可以之後有大方向改動的時候，順手跟我說一聲嗎？省得我做白工。": "Could you give me a heads-up next time the direction changes? It'll save me from doing work twice.",
+  "⋯⋯呃，好啊，我盡量。有時候也不是正式決定，就是她隨口說一句，然後我過兩天才發現她認真的⋯⋯": "…Uh, sure, I'll try. Sometimes it isn't a formal decision. She mentions something in passing, and two days later I realize she meant it…",
+  "我也不是每次都知道。": "I don't always know either.",
+  "保持距離": "Keep your distance",
+  "了解。": "Got it.",
+  "什麼也沒有發生。但他提到了 David——他選擇透露了這件事。": "Nothing happens. But he mentioned David. He chose to tell you that.",
+  "你知道有這個群嗎": "Did you know this group existed?",
+  "MKT - Core Planning · 3 位成員": "MKT - Core Planning · 3 members",
+  "群組：MKT - Core Planning\n成員：Alex Chen, Ken Wu, Sophie Laurent（3人）\n\nAlex：下週二那個提案，你們覺得要不要讓 Tom 做 presenter？\nKen：可以吧，但他可能需要你 briefing 一下 context\nAlex：你幫我跟他說大方向就好\nSophie：那 [你] 呢？他那部分要怎麼處理\nAlex：他先 focus 手上的就好，不用加東西給他了": "Group: MKT - Core Planning\nMembers: Alex Chen, Ken Wu, Sophie Laurent (3)\n\nAlex: Should we have Tom present next Tuesday's proposal?\nKen: Sure, but he might need you to brief him on the context.\nAlex: Just give him the broad direction.\nSophie: What about [you]? How are we handling his part?\nAlex: Let him focus on what he has. No need to give him anything else.",
+  "Sophie 上廁所沒鎖手機，我瞄到的": "Sophie left her phone unlocked when she went to the bathroom. I caught a glimpse.",
+  "我不在裡面，你也不在，Tom、Leo 也不在": "I'm not in it. Neither are you, Tom, or Leo.",
+  "只有他們三個": "It's just those three.",
+  "冷靜分析": "Think it through",
+  "⋯⋯所以所有方向都是在這裡面決定的。難怪我們永遠是最後知道的。": "…So this is where they make all the decisions. No wonder we're always the last to know.",
+  "不論你選什麼，事實已經攤在面前了。那個群組叫「Core Planning」。你是 MKT team 的一員。但你不在 Core 裡面。": "Whatever you choose, the facts are right there. The group is called “Core Planning.” You're on the MKT team, but you aren't in the core group.",
+  "情緒反應": "React emotionally",
+  "叫 Grace 小心": "Warn Grace",
+  "你小心，別讓 Sophie 知道你看到了": "Be careful. Don't let Sophie know you saw it.",
+  "決定行動": "Decide to act",
+  "我要想想怎麼處理這件事。": "I need to think about what to do with this.",
+  "1-on-1 · 月度 Review": "1-on-1 · Monthly review",
+  "你這個月的 output 我看了。整體⋯⋯OK。但我有個感覺——你的方向有時候跟 team 的 big picture 有一點 disconnect。": "I looked at your output this month. Overall… fine. But sometimes I feel like your work is a little disconnected from the team's bigger picture.",
+  "比如上次那個 timeline，你第一版做的是 paid media 方向⋯⋯我們很早就決定走 CRM 了。": "Take that timeline. Your first draft focused on paid media… we'd decided on CRM much earlier.",
+  "忍住，不解釋": "Hold back",
+  "了解，我會更注意 align 大方向。": "Understood. I'll pay closer attention to the broader direction.",
+  "嗯。很好，繼續保持。": "Mm. Good. Keep it up.",
+  "禮貌地指出資訊落差": "Politely point out the information gap",
+  "想確認一下——CRM 方向是什麼時候正式決定的？我記得我是在交了 first draft 之後，才從 Ken 那邊收到這個 input 的。": "Can I check when we officially decided on CRM? I remember getting that input from Ken after I'd submitted the first draft.",
+  "⋯⋯嗯，這個是⋯⋯我記得在 email 裡面有提過。可能你太忙沒注意到？": "…Well, that was… I remember mentioning it in the email. Maybe you were too busy to catch it?",
+  "Anyway，這不是大問題，下次如果不確定，你隨時問 Ken 就好。": "Anyway, it's no big deal. Next time you're unsure, just ask Ken.",
+  "主動要求更多 access": "Ask for more access",
+  "我理解。為了避免以後有這種 disconnect，我可以加入 core planning 的討論嗎？或者有 meeting notes 可以同步給我？": "I understand. To avoid this happening again, could I join the core planning discussions, or get a copy of the meeting notes?",
+  "⋯⋯core planning？沒有什麼 formal 的 planning 啦，就是我平時跟 Ken 他們隨口聊聊。你要是想更 involved，我們可以⋯⋯看怎麼安排。": "…Core planning? There isn't any formal planning. I just chat with Ken and the others. If you want to get more involved, we can… see what we can arrange.",
+  "她不會安排的。「看怎麼安排」優雅地拒絕了你。": "She won't arrange anything. “See what we can arrange” was a graceful no.",
+  "轉移話題": "Change the subject",
+  "明白。那你對我下個月的 focus 有什麼具體期待嗎？": "Understood. Is there anything specific you'd like me to focus on next month?",
+  "嗯⋯⋯你就 focus 在手上的 campaign execution 就好。Q4 plan 我們到時候再 align。": "Um… just focus on delivering your current campaigns. We'll align on the Q4 plan later.",
+  "Alex，你們 Q3 的 campaign budget 比去年增了 30%，但 lead gen 只增了 8%。你可以解釋一下 ROI 的 logic 嗎？": "Alex, your Q3 campaign budget is up 30% year over year, but lead generation only rose 8%. Can you walk us through the ROI?",
+  "呃⋯⋯Q3 我們有一些 brand-building 的投入⋯⋯那些不會直接反映在 lead gen 上面⋯⋯": "Uh… we invested in brand building in Q3… that doesn't translate directly into leads…",
+  "但你們上個月的 deck 寫的是 conversion-focused strategy？Brand building 是你們當時沒提到的。": "But last month's deck described a conversion-focused strategy. You didn't mention brand building then.",
+  "⋯⋯我們的 approach 是 hybrid 的。Ken 那邊有更詳細的 breakdown⋯⋯": "…It's a hybrid approach. Ken has a more detailed breakdown…",
+  "OK，期待看到。": "OK. I look forward to seeing it.",
+  "[SYSTEM] Alex Chen 已離線": "[SYSTEM] Alex Chen went offline",
+  "Ken Wu 通話中 — 20:00–20:40": "Ken Wu on a call — 20:00–20:40",
+  "找 Ken 問後續，主動幫忙": "Ask Ken what's next and offer help",
+  "Ken，昨天 David 那個 ROI 問題，我們需要補什麼材料嗎？我可以幫忙整理 data": "Ken, do we need anything to follow up on David's ROI question yesterday? I can pull the data together.",
+  "不用啦，Alex 說她自己會處理": "No need. Alex said she'll handle it herself.",
+  "你照顧好手上的就好 👍": "Just take care of what you're working on 👍",
+  "觀察 Alex 明天的狀態": "Wait and see what Alex does tomorrow",
+  "（先不動，看她明天怎麼處理）": "(You hold off and see how she handles it tomorrow.)",
+  "（隔天）": "(The next day)",
+  "Hi all，re 昨天月會的 discussion，Q3 wrap-up report 需要提前準備一下。Sophie 你 lead，Ken 配合。其他人照原計劃走就好 👍": "Hi all, following yesterday's monthly meeting, we need to get a head start on the Q3 wrap-up report. Sophie, please lead it. Ken, please support. Everyone else, stick with the original plan 👍",
+  "Sophie lead。不是你。": "Sophie is leading it. You're not.",
+  "私下接觸 David 陣營": "Reach out to someone on David's side privately",
+  "Joyce 有空嗎？想約個 quick lunch": "Joyce, are you free for a quick lunch?",
+  "好啊，老地方？": "Sure, the usual place?",
+  "在群組主動提出幫忙": "Offer to help in the team channel",
+  "Hi team，re 昨天月會的 ROI 討論，我剛好手上有一些 campaign performance data 可以做一個 breakdown，如果有需要我可以整理出來 share 給大家 reference 🙏": "Hi team, following yesterday's ROI discussion, I have some campaign performance data I can break down and share if it would help 🙏",
+  "Thanks for the initiative 👍 我跟 Alex 確認一下再跟你說": "Thanks for taking the initiative 👍 I'll check with Alex and get back to you.",
+  "三天後，沒有人再提這件事。最終的 ROI breakdown 是 Sophie 做的。": "Three days pass without another word. Sophie ends up doing the ROI breakdown.",
+  "我今天早上被 Alex 叫去，說我上週的 report 「方向不對」。": "Alex called me in this morning and said last week's report was “off track.”",
+  "哪裡不對？": "Off track how?",
+  "她說 KPI 設定跟 leadership 給的目標不一致。但我那個 KPI 是一個月前她自己 approve 的。": "She said the KPIs didn't align with leadership's targets. But she approved those KPIs herself a month ago.",
+  "所以目標改了？": "So the targets changed?",
+  "改了！但沒有人告訴我！我問她什麼時候改的，她說「上週跟 Ken align 過了，你沒有收到嗎？」": "Yes! And nobody told me! I asked when they changed and she said, “I aligned with Ken last week. Didn't you get it?”",
+  "我收到什麼了？什麼都沒收到。": "Get what? I got nothing.",
+  "共情，但保持距離": "Show empathy and keep your distance",
+  "我懂⋯⋯我之前 timeline 那次也是一樣的情況。": "I get it… same thing happened with my timeline.",
+  "所以她對你也是這樣？": "So she does it to you too?",
+  "⋯⋯我已經習慣了。": "…I'm used to it now.",
+  "嘗試集體行動": "Try raising it together",
+  "你覺得我們三個要不要一起找 Alex 聊一次？正式提出 communication 的問題？": "Should the three of us speak to Alex together and formally raise the communication issue?",
+  "⋯⋯一起去？我怕她覺得我們在 gang up on her⋯⋯": "…Together? I'm worried she'll think we're ganging up on her…",
+  "那她覺得就覺得！她本來就有問題！": "Let her think that! She's the one causing the problem!",
+  "但⋯⋯你之前跟前老闆的事⋯⋯": "But… what happened with your last boss…",
+  "包裝成 process improvement 提案": "Frame it as a process improvement",
+  "不一定是投訴的方式。我們可以在下一次 team meeting 提出一個 process improvement 建議——比如 shared meeting notes。包裝成效率問題，不是針對她。": "It doesn't have to be a complaint. We could suggest a process improvement at the next team meeting, like shared meeting notes. Make it about efficiency and keep it impersonal.",
+  "⋯⋯可以試試。": "…We could try.",
+  "如果是 process 建議⋯⋯好像比較安全。": "A suggestion about the process… that feels safer.",
+  "算了，當我沒說": "Drop it",
+  "算了，當我沒說。各人自己想辦法吧。": "Forget I said anything. We'll each figure it out ourselves.",
+  "分析給他聽": "Talk it through with him",
+  "我也還在想。但至少你知道——不是你不夠好。是資訊根本沒到你手上。": "I'm still figuring it out too. But at least you know it isn't about your ability. The information never reached you.",
+  "我知道。但知道了又怎樣。": "I know. What good does that do?",
+  "⋯⋯我已經在看 LinkedIn 了。": "…I'm already looking on LinkedIn.",
+  "勸他別衝動": "Talk him out of acting on impulse",
+  "我理解你很火大。但你先冷靜——現在搞事也不一定有用。": "I get why you're furious. But take a breath. Making a scene right now might get you nowhere.",
+  "我怎麼冷靜？每次都是這樣！": "How am I supposed to stay calm? This happens every time!",
+  "⋯⋯好，我不會做傻事，但我真的很 frustrated。": "…Fine, I won't do anything stupid. I'm just really frustrated.",
+  "有誰這週有空幫我整理一份 Q3 summary deck？週五要用，比較 urgent 🙏": "Does anyone have time this week to put together a Q3 summary deck? I need it by Friday, so it's fairly urgent 🙏",
+  "立刻接下來": "Take it on immediately",
+  "我可以！我手上的進度 OK，明天可以 start。需要什麼 format？": "I can! My other work is on track and I can start tomorrow. What format do you need?",
+  "太好了，我等下 DM 你 details": "Great, I'll DM you the details shortly.",
+  "OK 大概需要：Q3 campaign summary, ROI breakdown, Q4 plan preview。Format 你看之前的 template 就好，有什麼問題隨時問我": "OK, roughly what we need is a Q3 campaign summary, an ROI breakdown, and a Q4 plan preview. Use the previous template and ask me if anything comes up.",
+  "（Day 51，週五）": "(Day 51, Friday)",
+  "Deck 很好，謝謝你🙏 老闆很滿意": "Great deck, thank you 🙏 The boss is really happy with it.",
+  "（Day 55）[SYSTEM] 你已被加入頻道：#mkt-core-planning": "(Day 55) [SYSTEM] You've been added to #mkt-core-planning",
+  "先確認範圍再接": "Confirm the scope before accepting",
+  "我有空，想先確認一下 scope 和你要的 narrative 方向？明天 10 分鐘 quick sync？": "I have time. Could we confirm the scope and the story you want to tell? Quick 10-minute sync tomorrow?",
+  "好，明天早上 10:00 你找我": "Sure, come see me tomorrow at 10.",
+  "第二天的 10 分鐘裡，拿到了比過去六週加起來還多的 context。": "In ten minutes the next day, you get more context than you've had in the past six weeks combined.",
+  "不接，先觀察": "Wait and see who takes it",
+  "（不回覆，先觀察她最終找了誰）": "(You stay quiet and see who she ends up asking.)",
+  "@Sophie Laurent 你有空嗎？": "@Sophie Laurent Are you free?",
+  "我這週有點滿⋯⋯但可以試": "I'm pretty booked this week… but I can try.",
+  "她沒有指定你。你不回覆，她就繞過你。": "She didn't ask you directly. When you don't reply, she goes around you.",
+  "欸，下季方向是什麼？Alex 又沒說。": "Hey, what's the direction for next quarter? Alex hasn't said anything again.",
+  "你在 Core Planning 群組裡。你知道答案。": "You're in the Core Planning group. You know the answer.",
+  "最近還好嗎？聽說你們部門最近有點亂": "How have you been? I heard things have been a bit chaotic in your department.",
+  "打探消息": "Ask what she's heard",
+  "還好啦，就是資訊有點不對稱。你們那邊有聽到什麼嗎？": "I'm fine. Information just doesn't reach everyone equally. Have you heard anything on your side?",
+  "我聽 David 提過一句，說你們老闆最近壓力很大，數字被盯得很緊。你要小心，如果你要說什麼，找對的人說，不要在辦公室裡說。": "David mentioned your boss is under a lot of pressure and the numbers are being watched closely. Be careful. If you're going to say something, tell the right person and do it outside the office.",
+  "純聊天，不打探": "Keep it casual",
+  "還好，就是一般的忙。你呢？": "I'm fine, just the usual busy. How about you?",
+  "我也是，Q3 結案季，忙翻了。": "Same here. Q3 closeout. Absolutely slammed.",
+  "Alex 最近怎樣？": "How's Alex been lately?",
+  "照舊。": "Same as ever.",
+  "哈": "Ha.",
+  "你活在一個平行世界裡。表面上你是 MKT team 的一員，但真實資訊來源是一張隱形的網。": "You're living in a parallel world. On paper, you're part of MKT. Your real source of information is an invisible network.",
+  "下一次 team meeting，你和 Leo、Tom 把「process improvement」提案帶了上去。": "At the next team meeting, you, Leo, and Tom bring up the process improvement proposal.",
+  "由你主提": "Present the idea yourself",
+  "我們想提一個小建議——如果每次有方向性的討論，可以留一份 shared meeting notes，這樣大家都能跟上最新的 context，減少重工。": "We have a small suggestion. When a discussion sets a new direction, could we keep shared notes? That way everyone has the latest context and we can cut down on rework.",
+  "⋯⋯這個 make sense，我請 Ken 開始弄一份 shared doc。": "…That makes sense. I'll ask Ken to start a shared doc.",
+  "讓 Leo 主提，你補充": "Let Leo lead and back him up",
+  "（讓 Leo 開頭，你在旁邊補充數據佐證）": "(Leo opens the discussion. You add data to support the idea.)",
+  "了解，我們會 follow up。": "Understood. We'll follow up.",
+  "Hi all，FYI 下季方向會偏向 retention campaign。詳細 brief 我今天會丟上來。": "Hi all, FYI, next quarter will focus more on retention campaigns. I'll post the detailed brief today.",
+  "比以前多一條 update。不是因為她想通了。是因為她被迫了。": "One more update than you'd have got before. She shared it because she had to.",
+  "你今天沒來？": "Were you out today?",
+  "家裡有事，請了半天。": "Something came up at home. I took half the day off.",
+  "嗯": "Mm.",
+  "你是不是在看外面的機會": "Are you looking at opportunities elsewhere?",
+  "承認": "Admit it",
+  "⋯⋯有在看。": "…I've been looking.",
+  "⋯⋯好吧": "…Right.",
+  "我也有想過，但不太敢動": "I've thought about it too, but I haven't dared make a move.",
+  "你如果走了⋯⋯跟我說一聲": "If you leave… give me a heads-up.",
+  "否認": "Deny it",
+  "沒有啦，真的家裡有事": "No, something really did come up at home.",
+  "喔⋯⋯好": "Oh… OK.",
+  "反問": "Ask him in return",
+  "你呢？": "What about you?",
+  "我上個月投了十幾份了，沒什麼回覆": "I sent out more than a dozen applications last month. Hardly any replies.",
+  "我年紀比你大，不好跳": "I'm older than you. It's harder to move.",
+  "你的辭職對話": "Your resignation conversation",
+  "好可惜！你做得很好的，有什麼我可以做的嗎？": "That's such a shame! You're doing really well. Is there anything I can do?",
+  "禮貌回覆": "Reply politely",
+  "謝謝 Alex，這段時間學到很多。祝 team 一切順利🙏": "Thanks, Alex. I've learned a lot here. Wishing the team all the best 🙏",
+  "你隨時都可以回來！keep in touch 🤗": "You can always come back! Keep in touch 🤗",
+  "什麼都不回": "Say nothing",
+  "她沒有追問。你的沉默對她來說，只是一個「不太 social 的人」的正常反應。": "She doesn't follow up. To her, silence is what she'd expect from someone she sees as “not very social.”",
+  "說一句真話": "Say what you really think",
+  "謝謝。如果我可以提一個建議的話——可以考慮讓 team 的資訊流通更公開一些。不是每個人都有管道知道方向性的決定。": "Thanks. If I can make one suggestion, consider sharing information more openly across the team. Some people have no way of hearing about decisions that set the direction.",
+  "嗯，謝謝你的 feedback，我會注意的": "Mm, thanks for the feedback. I'll keep it in mind.",
+  "欸 Tom 也走了": "Hey, Tom left too.",
+  "就剩我跟 Grace": "It's just me and Grace now.",
+  "Ken 被調去另一個 BU": "Ken got transferred to another business unit.",
+  "Alex 最近又找了兩個新人": "Alex hired two people recently.",
+  "然後她又開了一個新的小群組，只有她跟那兩個新人": "Then she started a new group chat with just the two new hires.",
+  "一模一樣的模式": "Same pattern all over again.",
+  "你做了正確的選擇": "You made the right choice.",
+  "[SYSTEM] 歡迎加入 #team-all！所有成員都在這個頻道裡。": "[SYSTEM] Welcome to #team-all! Everyone is in this channel.",
+  "轉發的郵件": "Forwarded email",
+  "[SYSTEM] Alex Chen 轉發了一封郵件": "[SYSTEM] Alex Chen forwarded an email.",
+  "你的介入": "You step in",
+  "Alex 我看到 CFO 的 email 了。我之前做 Q3 timeline 的時候，有整理過一版跟 Finance 的 cross-check 數據。如果有用的話，我可以幫忙做 reconciliation breakdown。": "Alex, I saw the CFO's email. When I was working on the Q3 timeline, I pulled together some figures I'd cross-checked with Finance. I can help with a reconciliation breakdown if useful.",
+  "你有？？": "You have that??",
+  "可以 share 給我看嗎": "Can you send it to me?",
+  "我現在在 Ken 那邊找不到完整的 source": "I can't find the complete source from Ken right now.",
+  "我整理一下，預計六點前可以給你一份初版": "Let me pull it together. I should have a first draft for you by six.",
+  "太感謝了🙏🙏🙏": "Thank you so much 🙏🙏🙏",
+  "（Day 50 當天 18:00）": "(Day 50, 18:00)",
+  "做好了，附件是 reconciliation breakdown：\n$2.8M 差異拆成三個 bucket——\n1. Campaign commitments not yet invoiced ($1.2M)\n2. Timing difference on media buy booking ($1.1M)\n3. One misclassified internal cost ($0.5M)\n每行都附 finance reference number": "Done. The reconciliation breakdown is attached:\nThe $2.8M difference falls into three buckets:\n1. Campaign commitments not yet invoiced ($1.2M)\n2. Timing difference on media buy booking ($1.1M)\n3. One misclassified internal cost ($0.5M)\nEach line has a Finance reference number.",
+  "我看了，非常清楚。": "I've read it. It's very clear.",
+  "比我預期的還完整。": "More complete than I'd expected.",
+  "你怎麼會有 finance 那邊的 reference number？": "How did you get Finance's reference numbers?",
+  "安全回答": "Give the safe answer",
+  "之前跟 finance 的 Joyce 合作過一個 cross-team project，留了一些聯繫。": "I worked with Joyce in Finance on a cross-team project and stayed in touch.",
+  "嗯，很好，有 connection 是好事。": "Good. It helps to have connections.",
+  "展示自主性": "Show initiative",
+  "其實是我自己平時有在跟 finance 那邊 cross-check，因為我知道 marketing spend 的 booking 邏輯容易出差異，我比較 cautious。": "I regularly cross-check with Finance myself. I know marketing spend can be booked differently, so I like to be careful.",
+  "哦，你自己會做 cross-check？": "Oh, you run those checks yourself?",
+  "不錯，這個 discipline 很好。": "Good. That's a solid habit.",
+  "坦白一部分": "Be partly honest",
+  "因為我之前一直不太確定我拿到的 direction 是不是最新的，所以養成了自己跟其他部門 double check 的習慣。算是一種⋯⋯backup 吧。": "I wasn't always sure if I had the latest direction, so I got into the habit of checking with other departments. A kind of… backup, I suppose.",
+  "我理解": "I understand.",
+  "這份東西救了我，我不知道要怎麼感謝你": "This saved me. I don't know how to thank you.",
+  "你明天有空嗎？我想跟你聊一下": "Are you free tomorrow? I'd like to talk.",
+  "第二天的 1-on-1": "The next day's 1-on-1",
+  "我昨天想了很久。": "I thought about it a lot yesterday.",
+  "我知道我的溝通方式有問題。": "I know there's a problem with how I communicate.",
+  "不是故意的⋯⋯我只是⋯⋯上來之後壓力很大，我傾向跟已經熟的人先 align，然後⋯⋯忘了其他人也需要 context。": "I don't do it on purpose… It's just… there's been a lot of pressure since I took this role. I tend to align with people I already know, and then… I forget everyone else needs context too.",
+  "你那份東西⋯⋯如果不是你平時自己做了那些 cross-check⋯⋯我不知道昨天怎麼收場。": "That breakdown… if you hadn't been doing those checks on your own, I don't know how yesterday would have ended.",
+  "以後⋯⋯有什麼大方向的東西，我直接跟你同步，不用透過 Ken 了。": "Going forward… I'll share the big decisions with you directly. No need to go through Ken.",
+  "她沒有把你加入那個三人群組。她沒有改變她對整個 team 的溝通方式。她只是為你開了一條直線。Leo 依然在黑暗裡。Tom 依然在 LinkedIn 上找工作。": "She doesn't add you to the group chat. The way she communicates with the wider team stays the same. She just opens a direct line to you. Leo is still in the dark. Tom is still looking for jobs on LinkedIn.",
+  "Ken 的反應": "Ken's reaction",
+  "最近 Alex 好像⋯⋯蠻直接跟你 sync 的？": "It seems like Alex has been… syncing with you pretty directly lately?",
+  "嗯，算是。": "Yeah, kind of.",
+  "你比我有種。": "You've got more guts than I do.",
+  "Q4 plan 你覺得 retention 那塊怎麼切？想聽聽你的想法": "How would you approach retention in the Q4 plan? I'd like to hear what you think.",
+  "我覺得可以分兩條線⋯⋯": "I think we could take two approaches…",
+  "欸 下季方向是什麼？Alex 又沒說。": "Hey, what's the plan for next quarter? Alex hasn't said anything again.",
+  "你知道答案。Leo 不知道。他路過門外，不知道裡面在談什麼。": "You know the answer. Leo doesn't. He walks past the door, unaware of what's being discussed inside.",
+  "Leo DM 你：「下季方向是什麼？Alex 又沒說。」——你知道答案。": "Leo DMs you: “What's the direction for next quarter? Alex hasn't said anything again.” You know the answer.",
+  "Joyce DM 你：「Alex 最近怎樣？」——你說「照舊。」": "Joyce DMs you: “How's Alex lately?” You reply, “Same as ever.”",
+  "#mkt-team，Alex 發了一條 update——比以前多一條。": "Alex posts an update in #mkt-team. One more than before.",
+  "新公司 Slack：歡迎加入 #team-all！所有成員都在這個頻道裡。": "Your new company's Slack: Welcome to #team-all! Everyone is in this channel.",
+  "Alex DM 你問 Q4 意見。同時 Leo DM 你問方向。": "Alex DMs you for your take on Q4. At the same time, Leo DMs you to ask what the direction is.",
+  "不論你選了哪條路線——\nAlex 依然是你的（或曾經的）老闆。Ken 依然在（或已調走，依然安靜）。公司依然在運作。訊息斷層依然存在於世界上的每一間辦公室。\n\n你改變了嗎？改變了。\n你改變了它嗎？不確定。\n\n但你看見了它。": "Whatever path you took, Alex is still your boss, or used to be. Ken is still there, or has been transferred and is still quiet. The company keeps running. The information gap lives on in offices everywhere.\n\nDid you change? Yes.\nDid you change it? Hard to say.\n\nBut you saw it.",
+  "「不是你不夠好。是你不在那個群組裡。」": "“You were good enough. You just weren't in that group chat.”",
+  "進入嫡系圈": "Inside the Inner Circle",
+  "平行資訊網": "A Parallel Network",
+  "讓斷層曝光": "The Gap Comes to Light",
+  "離開": "Moving On",
+  "成為被需要的人": "The Person They Turn To",
+  "職場訊息斷層 — NexaCorp Workspace": "The Office Information Gap — NexaCorp Workspace",
+  "下一步": "Next",
+  "繼續": "Continue",
+  "重新挑戰 90 天": "Replay the 90 days",
+  "🖼️ 截圖預覽": "🖼️ Screenshot preview",
+  "🖼️ 截圖": "🖼️ Screenshot",
+  "你": "You",
+  "選擇你的回應：": "Choose your reply:",
+  "90 天後": "90 Days Later",
+  "最後一幕：": "Final scene: "
+}));
+let language = 'zh-Hant';
+try {
+  if(localStorage.getItem('corporate-survival-language') === 'en') language = 'en';
+} catch {}
+
+const localizedNodes = new WeakMap();
+const languageSelects = document.querySelectorAll('.language-select');
+
+function translate(text){
+  return language === 'en' ? english.get(text) ?? text : text;
+}
+
+function localize(node, text){
+  const getText = typeof text === 'function' ? text : () => translate(text);
+  localizedNodes.set(node, getText);
+  node.textContent = getText();
+}
+
+function refreshLanguage(){
+  document.documentElement.lang = language;
+  for(const select of languageSelects) select.value = language;
+  for(const node of document.querySelectorAll('*')){
+    const getText = localizedNodes.get(node);
+    if(getText) node.textContent = getText();
+  }
+}
+
+for(const select of languageSelects){
+  select.addEventListener('change', () => {
+    language = select.value;
+    try { localStorage.setItem('corporate-survival-language', language); } catch {}
+    refreshLanguage();
+  });
+}
+
+for(const node of document.querySelectorAll(
+  'title, .sb-section, #trioLabel, #previewLabel, #continueBtn, #replayBtn, #notifTitle, #topSub'
+)){
+  localize(node, node.textContent);
+}
+refreshLanguage();
 
 /* ============================================================
    共通事件 — 第一章：發現（Day 1–21）＋ 第二章開場（Day 22–35）
@@ -662,11 +1001,11 @@ const EPILOGUE = "不論你選了哪條路線——\nAlex 依然是你的（或�
 const QUOTE = "「不是你不夠好。是你不在那個群組裡。」";
 
 const endings = {
-  A: { stamp:'neutral', stampLabel:'嫡系路線', title:'路線 A · 進入嫡系圈', last:"Leo DM 你：「下季方向是什麼？Alex 又沒說。」——你知道答案。" },
-  B: { stamp:'restructure', stampLabel:'外部路線', title:'路線 B · 平行資訊網', last:"Joyce DM 你：「Alex 最近怎樣？」——你說「照舊。」" },
-  C: { stamp:'promoted', stampLabel:'直言路線', title:'路線 C · 讓斷層曝光', last:"#mkt-team，Alex 發了一條 update——比以前多一條。" },
-  D: { stamp:'resign', stampLabel:'離開路線', title:'路線 D · 離開', last:"新公司 Slack：歡迎加入 #team-all！所有成員都在這個頻道裡。" },
-  E: { stamp:'hidden', stampLabel:'隱藏 · 被需要的人', title:'路線 E · 成為被需要的人', last:"Alex DM 你問 Q4 意見。同時 Leo DM 你問方向。" }
+  A: { title:'進入嫡系圈', last:"Leo DM 你：「下季方向是什麼？Alex 又沒說。」——你知道答案。" },
+  B: { title:'平行資訊網', last:"Joyce DM 你：「Alex 最近怎樣？」——你說「照舊。」" },
+  C: { title:'讓斷層曝光', last:"#mkt-team，Alex 發了一條 update——比以前多一條。" },
+  D: { title:'離開', last:"新公司 Slack：歡迎加入 #team-all！所有成員都在這個頻道裡。" },
+  E: { title:'成為被需要的人', last:"Alex DM 你問 Q4 意見。同時 Leo DM 你問方向。" }
 };
 
 /* ============================================================
@@ -683,10 +1022,8 @@ const topName = document.getElementById('topName');
 const topSub = document.getElementById('topSub');
 const overlay = document.getElementById('overlay');
 const notifSender = document.getElementById('notifSender');
-const notifTitle = document.getElementById('notifTitle');
 const notifText = document.getElementById('notifText');
 const notifQuote = document.getElementById('notifQuote');
-const notifStamp = document.getElementById('notifStamp');
 const replayBtn = document.getElementById('replayBtn');
 const statsPanel = document.getElementById('statsPanel');
 const lightbox = document.getElementById('lightbox');
@@ -701,24 +1038,23 @@ document.querySelectorAll('.sb-item[data-contact]').forEach(el=>{
   });
 });
 
-function updateStatsPanel(){
-  if(playCount < 2){ statsPanel.classList.remove('show'); return; }
-  statsPanel.classList.add('show');
-  const s = state;
-  statsPanel.innerHTML = `
-    <span class="stats-chip">Alex 好感度 ${s.like}</span>
-    <span class="stats-chip">Alex 警惕值 ${s.wary}</span>
-    <span class="stats-chip">Ken 關係 ${s.ken}</span>
-    <span class="stats-chip">團隊同盟值 ${s.ally}</span>
-    <span class="stats-chip">外部人脈 ${s.ext}</span>
-    <span class="stats-chip">無力感 ${s.helpless}</span>
-    <span class="stats-chip">路線傾向 A${routeScore.A} B${routeScore.B} C${routeScore.C} D${routeScore.D}</span>
-  `;
-}
 
 /* ============================================================
    渲染引擎
 ============================================================ */
+function namedRole(name, role){
+  return language === 'en' ? `${name} (${role})` : `${name}（${role}）`;
+}
+
+function setMessageName(meta, contact, side){
+  const name = document.createElement('span');
+  name.className = 'nm';
+  meta.appendChild(name);
+  localize(name, () => side === 'me'
+    ? namedRole(translate('你'), ME_TITLE)
+    : namedRole(translate(contact.name), translate(contact.title)));
+}
+
 function renderMsgDOM(avatarKey, text, side){
   const c = CONTACTS[avatarKey] || CONTACTS.team;
   const row = document.createElement('div');
@@ -726,15 +1062,15 @@ function renderMsgDOM(avatarKey, text, side){
   const avatar = document.createElement('div');
   avatar.className = 'msg-avatar';
   avatar.style.background = side === 'me' ? '#9AA5B5' : c.color;
-  avatar.textContent = side === 'me' ? '你' : c.initials;
+  localize(avatar, side === 'me' ? '你' : c.initials);
   const body = document.createElement('div');
   body.className = 'msg-body';
   const meta = document.createElement('div');
   meta.className = 'msg-meta';
-  meta.innerHTML = side === 'me' ? `<span class="nm">你（${ME_TITLE}）</span>` : `<span class="nm">${c.name}（${c.title}）</span>`;
+  setMessageName(meta, c, side);
   const bubble = document.createElement('div');
   bubble.className = 'bubble';
-  bubble.textContent = text;
+  localize(bubble, text);
   body.appendChild(meta);
   body.appendChild(bubble);
   row.appendChild(avatar);
@@ -745,19 +1081,20 @@ function renderMsgDOM(avatarKey, text, side){
 function renderReadDOM(names){
   const div = document.createElement('div');
   div.className = 'read-receipt';
-  div.textContent = `已讀 by ${names.join('、')}`;
+  localize(div, () => language === 'en' ? `Read by ${names.join(', ')}` : `已讀 by ${names.join('、')}`);
   logEl.appendChild(div); logEl.scrollTop = logEl.scrollHeight;
 }
 function renderNarrationDOM(text){
   const div = document.createElement('div');
   div.className = 'narration';
-  div.textContent = text;
+  localize(div, text);
   logEl.appendChild(div); logEl.scrollTop = logEl.scrollHeight;
 }
 function renderCallDOM(text){
   const div = document.createElement('div');
   div.className = 'call-notif';
-  div.innerHTML = `<span class="icon">📞</span>${text}`;
+  div.innerHTML = '<span class="icon">📞</span><span></span>';
+  localize(div.lastElementChild, text);
   logEl.appendChild(div); logEl.scrollTop = logEl.scrollHeight;
 }
 function renderScreenshotDOM(avatarKey, caption, side, fullCaption){
@@ -772,11 +1109,13 @@ function renderScreenshotDOM(avatarKey, caption, side, fullCaption){
   body.className = 'msg-body';
   const meta = document.createElement('div');
   meta.className = 'msg-meta';
-  meta.innerHTML = `<span class="nm">${c.name}（${c.title}）</span>`;
+  setMessageName(meta, c, side);
   const card = document.createElement('div');
   card.className = 'screenshot-card';
-  card.innerHTML = `<div class="ss-fake">🖼️ 截圖</div><div class="ss-caption">${caption}</div>`;
-  card.onclick = ()=>{ lightboxCaption.textContent = fullCaption || caption; lightbox.classList.add('show'); };
+  card.innerHTML = '<div class="ss-fake"></div><div class="ss-caption"></div>';
+  localize(card.firstElementChild, '🖼️ 截圖');
+  localize(card.lastElementChild, caption);
+  card.onclick = ()=>{ localize(lightboxCaption, fullCaption || caption); lightbox.classList.add('show'); };
   body.appendChild(meta); body.appendChild(card);
   row.appendChild(avatar); row.appendChild(body);
   logEl.appendChild(row); logEl.scrollTop = logEl.scrollHeight;
@@ -809,8 +1148,9 @@ function setActiveContact(key){
   if(c.sb){ const el = document.getElementById(c.sb); if(el) el.classList.add('active'); }
   topAvatar.style.background = c.color;
   topAvatar.textContent = c.initials;
-  topName.textContent = key==='team'||key==='crossdept'||key==='leadership'||key==='trio' ? c.name : `${c.name}（${c.title}）`;
-  topSub.textContent = c.sub;
+  localize(topName, () => ['team', 'crossdept', 'leadership', 'trio'].includes(key)
+    ? translate(c.name) : namedRole(translate(c.name), translate(c.title)));
+  localize(topSub, c.sub);
 }
 
 function switchThread(key, cb){
@@ -823,7 +1163,10 @@ function switchThread(key, cb){
     if(threads[key].length){
       const divider = document.createElement('div');
       divider.className = 'thread-divider';
-      divider.textContent = `與 ${CONTACTS[key].name} 的對話`;
+      localize(divider, () => {
+        const name = translate(CONTACTS[key].name);
+        return language === 'en' ? `Conversation with ${name}` : `與 ${name} 的對話`;
+      });
       logEl.appendChild(divider);
     }
     threads[key].forEach(renderRecord);
@@ -861,7 +1204,6 @@ function updateDay(day){
 function applyFx(fx, route){
   if(fx){ for(const k in fx){ state[k] = (state[k]||0) + fx[k]; } }
   if(route){ routeScore[route] = (routeScore[route]||0) + 1; }
-  updateStatsPanel();
 }
 
 /* ---- 逐項播放 incoming（支援 narration / screenshot / call / 多說話者 / me） ---- */
@@ -923,7 +1265,7 @@ function runSteps(threadKey, steps, k, doneCb){
 
 function renderIncoming(ev, cb){
   switchThread(ev.contact, ()=>{
-    if(ev.sub_override){ topSub.textContent = ev.sub_override; }
+    if(ev.sub_override){ localize(topSub, ev.sub_override); }
     updateDay(ev.day);
     playIncoming(ev.contact, ev.incoming, 0, ()=>{
       if(ev.readBy){
@@ -963,12 +1305,12 @@ function renderChoices(list, onPick){
   choicesEl.classList.remove('hidden');
   const prompt = document.createElement('div');
   prompt.className = 'prompt';
-  prompt.textContent = '選擇你的回應：';
+  localize(prompt, '選擇你的回應：');
   choicesEl.appendChild(prompt);
   list.forEach(choice=>{
     const btn = document.createElement('button');
     btn.className = 'choice-btn';
-    btn.textContent = choice.label;
+    localize(btn, choice.label);
     btn.onclick = ()=>{ document.querySelectorAll('.choice-btn').forEach(b=>b.disabled=true); onPick(choice); };
     choicesEl.appendChild(btn);
   });
@@ -1053,12 +1395,9 @@ function loadNext(){
 
 function showEnding(){
   const e = endings[routeDecided];
-  notifSender.textContent = e.title;
-  notifTitle.textContent = '90 天後';
-  notifText.textContent = EPILOGUE + '\n\n最後一幕：' + e.last;
-  notifQuote.textContent = QUOTE;
-  notifStamp.textContent = e.stampLabel;
-  notifStamp.className = 'notif-stamp ' + e.stamp;
+  localize(notifSender, e.title);
+  localize(notifText, () => translate(EPILOGUE) + '\n\n' + translate('最後一幕：') + translate(e.last));
+  localize(notifQuote, QUOTE);
   overlay.classList.add('show');
 }
 
@@ -1068,12 +1407,10 @@ replayBtn.addEventListener('click', ()=>{
   idx = 0;
   routeDecided = null;
   events = commonEvents.slice();
-  playCount++;
   Object.keys(threads).forEach(k => threads[k] = []);
   currentThread = null;
   logEl.innerHTML = '';
   overlay.classList.remove('show');
-  updateStatsPanel();
   loadNext();
 });
 
